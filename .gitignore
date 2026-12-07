@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local data and prepared artifacts (large, not part of the repo)
+AI2210_EventFlow_Dataset/
+prepared_data/
+
+# OS / editor
+.DS_Store
+Thumbs.db
