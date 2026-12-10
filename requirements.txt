@@ -1,0 +1,13 @@
+# Python 3.12, tested on macOS arm64 with the Apple GPU (MPS)
+numpy==1.26.4
+pandas==2.3.3
+scipy==1.16.2
+scikit-learn==1.7.2
+lightgbm==4.6.0
+optuna==4.5.0
+torch==2.14.0
+matplotlib==3.10.7
+seaborn==0.13.2
+jupyter
+nbformat==5.10.4
+nbconvert==7.16.4

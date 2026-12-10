@@ -1,0 +1,74 @@
+# EventFlow: next-event prediction
+
+AI2210 Deep Learning group project. For each system's event history, the model gives a probability for each of the 14 possible next events. The score is multiclass log loss, lower is better. A generative study samples multi-step continuations from held-out prefixes and compares them with the real ones.
+
+## Results
+
+| Model | Validation log loss | Test log loss (95% CI) |
+|---|---|---|
+| uniform | | 2.639 |
+| previous-event table | | 1.807 (1.731–1.885) |
+| template logistic regression | | 1.752 (1.676–1.833) |
+| LightGBM, 195 engineered features | 1.461 | 1.482 (1.396–1.570) |
+| GRU | 1.425 | 1.462 (1.377–1.547) |
+| hybrid GRU with windowed attention | 1.418 | 1.453 (1.363–1.545) |
+| causal Transformer, 16-event window | 1.423 | 1.450 (1.362–1.539) |
+| TCN | 1.431 | 1.427 (1.338–1.518) |
+| **final model: pool of the four deep models** | **1.409** | **1.433 (1.347–1.520)** |
+
+- **Validation** is 1,300 training systems held out from training, scored at the event positions 90–220 where the test cutoffs fall. It made every choice.
+- **Test** is the 900 provided test prefixes, with 95% bootstrap intervals. It gives the results of the final models.
+- The numbers come from `outputs/final_submission/final_results.csv`.
+
+## Setup
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+- Python 3.12, tested on macOS with an Apple M4 Max. The neural networks use the Apple GPU (MPS) when it is available, and the CPU otherwise.
+- Put `eventflow_train.csv`, `eventflow_test.csv` and `eventflow_test_labels.csv` in `AI2210_EventFlow_Dataset/`. The notebooks also look in the current folder and in `data/`, or you can set `DATA_DIR` in the setup cell.
+
+## Reproducing the final result
+
+```bash
+jupyter nbconvert --to notebook --execute --inplace final_submission.ipynb
+```
+
+The notebook reads only the three CSV files. Every hyperparameter chosen in `lightgbm_tuning.ipynb` and `deep_model_search.ipynb` is written in its code. It writes to `outputs/final_submission/`:
+- `test_predictions.csv`: the final probabilities for the 900 test prefixes;
+- `final_results.csv`, `validation_results.csv`, `controlled_experiments.csv` and `generation_diagnostics.csv`;
+- `figures/` and `models/`.
+
+The test labels are read only in its section 10, after every model is fixed. A full run took 100 minutes on an Apple M4 Max. Results can differ in the last digits between devices, because GPU and multi-threaded sums are not bit-identical.
+
+## Notebooks
+
+Run them from the repository root. Each one runs on its own from the CSV files, except `experiment_log.ipynb`, which reads the results of the others.
+
+| Notebook | What it does |
+|---|---|
+| `data_analysis.ipynb` | the data findings behind each choice in the final pipeline: positions, transitions, history length, timing and sensors |
+| `final_submission.ipynb` | **the final pipeline**: preprocessing, features, LightGBM, four deep sequence models, their pool, model comparison, two controlled experiments, error analysis, generative study, test evaluation |
+| `lightgbm_tuning.ipynb` | Optuna search for LightGBM, 30 trials |
+| `deep_model_search.ipynb` | weight decay and width search for the four deep models |
+| `controlled_experiments.ipynb` | controlled experiments: attention window, long-range inputs, sensors, time gaps and each LightGBM feature group |
+| `experiment_log.ipynb` | gathers the results of the other notebooks into `outputs/experiment_log.csv`; run it last |
+
+`template.ipynb` is the course's baseline template and is not part of the pipeline.
+
+## Experiment log
+
+`outputs/experiment_log.csv` has one row per trained model or experiment: the model comparison, the controlled experiments, the 30 Optuna trials, the deep model search and the final test evaluation. Each notebook's own tables and figures are in `outputs/<notebook name>/`.
+
+## Validation protocol
+
+- The 6,500 training systems are split by system with seed 2210:
+  - **fit**, 5,200 systems, for training;
+  - **validation**, 1,300 systems, for every choice: hyperparameters, early stopping, calibration, pool weights and model selection.
+- Validation targets are the next events at positions 90–220, like the test cutoffs: 120,500 targets.
+- The final models are scored on the 900 test prefixes. The controlled experiments and the error analysis use the validation set.
+- Standard errors are clustered by system, and models are compared by paired differences on the same targets.
+- Every preprocessing statistic is fitted on the fit split, and every feature uses only events up to the current one.
