@@ -29,31 +29,36 @@ pip install -r requirements.txt
 ```
 
 - Python 3.12, tested on macOS with an Apple M4 Max. The neural networks use the Apple GPU (MPS) when it is available, and the CPU otherwise.
-- Put `eventflow_train.csv`, `eventflow_test.csv` and `eventflow_test_labels.csv` in `AI2210_EventFlow_Dataset/`. The notebooks also look in the current folder and in `data/`, or you can set `DATA_DIR` in the setup cell.
+- Put `eventflow_train.csv`, `eventflow_test.csv` and `eventflow_test_labels.csv` in `AI2210_EventFlow_Dataset/`. The notebooks also look in the current folder and in `data/`, or you can set `DATA_DIR` in the setup cells of `data_preparation.ipynb` and `data_analysis.ipynb`.
 
 ## Reproducing the final result
 
 ```bash
+jupyter nbconvert --to notebook --execute --inplace data_preparation.ipynb
 jupyter nbconvert --to notebook --execute --inplace final_submission.ipynb
 ```
 
-The notebook reads only the three CSV files. Every hyperparameter chosen in `lightgbm_tuning.ipynb` and `deep_model_search.ipynb` is written in its code. It writes to `outputs/final_submission/`:
+The first notebook does the preprocessing and the feature engineering, and saves the results in `prepared_data/`. It takes under a minute, and the folder needs about 2.5 GB. If the folder is missing, the model notebooks run `data_preparation.ipynb` themselves.
+
+Every hyperparameter chosen in `lightgbm_tuning.ipynb` and `deep_model_search.ipynb` is written in the code of `final_submission.ipynb`. It writes to `outputs/final_submission/`:
 - `test_predictions.csv`: the final probabilities for the 900 test prefixes;
 - `final_results.csv`, `validation_results.csv`, `controlled_experiments.csv` and `generation_diagnostics.csv`;
 - `figures/` and `models/`.
 
-The test labels are read only in its section 10, after every model is fixed. A full run took 100 minutes on an Apple M4 Max. Results can differ in the last digits between devices, because GPU and multi-threaded sums are not bit-identical.
+The test labels are read only in its section 7, after every model is fixed. A full run took 100 minutes on an Apple M4 Max. Results can differ in the last digits between devices, because GPU and multi-threaded sums are not bit-identical.
 
 ## Notebooks
 
-Run them from the repository root. Each one runs on its own from the CSV files, except `experiment_log.ipynb`, which reads the results of the others.
+Run them from the repository root, in this order. `experiment_log.ipynb` reads the results of the others.
 
 | Notebook | What it does |
 |---|---|
 | `data_analysis.ipynb` | the data findings behind each choice in the final pipeline: positions, transitions, history length, timing and sensors |
-| `final_submission.ipynb` | **the final pipeline**: preprocessing, features, LightGBM, four deep sequence models, their pool, model comparison, two controlled experiments, error analysis, generative study, test evaluation |
+| `data_preparation.ipynb` | validation split, sensor cleaning, per-event table, the 195 features and the sequence tensors, saved in `prepared_data/` |
+| `shared_code.ipynb` | the scoring functions, LightGBM training, the four deep models and their training loop; the model notebooks load it with `%run` |
 | `lightgbm_tuning.ipynb` | Optuna search for LightGBM, 30 trials |
 | `deep_model_search.ipynb` | weight decay and width search for the four deep models |
+| `final_submission.ipynb` | **the final pipeline**: LightGBM, four deep sequence models, their pool, model comparison, two controlled experiments, error analysis, generative study, test evaluation |
 | `controlled_experiments.ipynb` | controlled experiments: attention window, long-range inputs, sensors, time gaps and each LightGBM feature group |
 | `experiment_log.ipynb` | gathers the results of the other notebooks into `outputs/experiment_log.csv`; run it last |
 
