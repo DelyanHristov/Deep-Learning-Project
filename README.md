@@ -71,6 +71,7 @@ Run them from the repository root, in this order. `experiment_log.ipynb` reads t
 - `scripts/fetch_data.py` -- checks that the three dataset CSVs are in place before a run (`python scripts/fetch_data.py`, or `--dir PATH` to search a folder first);
 - `scripts/run_all.py` -- runs `data_preparation.ipynb` and then `final_submission.ipynb`, the short path to the final result (`python scripts/run_all.py`);
 - `docs/` -- the dataset schema, the evaluation protocol and a short results summary.
+- `CHANGELOG.md` -- what changed on each day of the project.
 ## Experiment log
 
 `outputs/experiment_log.csv` has one row per trained model or experiment: the model comparison, the controlled experiments, the 30 Optuna trials, the deep model search and the final test evaluation. Each notebook's own tables and figures are in `outputs/<notebook name>/`.
